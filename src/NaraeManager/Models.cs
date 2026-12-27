@@ -16,7 +16,7 @@ public sealed class Course
     public string RemoteType { get; set; } = "14";
     public string TimeType { get; set; } = "1";
     public string Category { get; set; } = "SNS";
-    public string Display => $"{Year} | {Name} | {Round}회";
+    public string Display => $"{Year} | {Institution} | {Name} | {Round}회";
 }
 
 public sealed class CourseTeacherCode
@@ -61,3 +61,5 @@ public sealed record ScheduleRow(
     string TeacherCode,
     string RoomCode,
     string SubjectCode);
+
+public sealed record InstitutionClosure(string Institution, DateTime Date, string Reason);

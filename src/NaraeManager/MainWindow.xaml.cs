@@ -13,6 +13,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ReloadCourses();
+        YearBox.Text = DateTime.Today.Year.ToString();
+        ClosureDateBox.SelectedDate = DateTime.Today;
         StartDateBox.Text = DateTime.Today.ToString("yyyy-MM-dd");
         EndDateBox.Text = DateTime.Today.ToString("yyyy-MM-dd");
     }
@@ -22,6 +24,8 @@ public partial class MainWindow : Window
         _courses = Database.GetCourses();
         CourseGrid.ItemsSource = null; CourseGrid.ItemsSource = _courses;
         CodeCourseBox.ItemsSource = _courses; ScheduleCourseBox.ItemsSource = _courses; DiaryCourseBox.ItemsSource = _courses;
+        ReloadClosureInstitutions();
+        SchedulePreview.Clear();
     }
 
     private Course ReadCourseForm() => new()
@@ -86,8 +90,11 @@ public partial class MainWindow : Window
     }
     private void DeleteSubject_Click(object sender, RoutedEventArgs e){if(SubjectGrid.SelectedItem is CourseSubjectCode x){Database.DeleteCode("subject_codes",x.Id);ReloadCodes();}}
 
+    private void ScheduleCourseBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => SchedulePreview?.Clear();
+
     private void ValidateSchedule_Click(object sender, RoutedEventArgs e)
     {
+        SchedulePreview.Clear();
         if(ScheduleCourseBox.SelectedItem is not Course c)return;
         try
         {
@@ -113,6 +120,64 @@ public partial class MainWindow : Window
     {
         if(DiaryCourseBox.SelectedItem is not Course c)return;var teacher=DefaultTeacher(c.Id);var path=SavePath($"{c.Year}_{Safe(c.Name)}_{c.Round}회_훈련일지.pdf","PDF (*.pdf)|*.pdf");if(path is null)return;
         try{ExportService.ExportDiaryPdf(path,c,teacher);MessageBox.Show("생성했습니다.\n"+path);}catch(Exception ex){MessageBox.Show(ex.Message);}
+    }
+
+    private void ReloadClosureInstitutions()
+    {
+        var previous = ClosureInstitutionBox.SelectedItem as string;
+        var institutions = Database.GetClosureInstitutions();
+        ClosureInstitutionBox.ItemsSource = institutions;
+        ClosureInstitutionBox.SelectedItem = previous is not null && institutions.Contains(previous)
+            ? previous : institutions.FirstOrDefault();
+        ReloadClosures();
+    }
+
+    private void ClosureInstitutionBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ClosureGrid is not null) ReloadClosures();
+    }
+
+    private void ReloadClosures()
+    {
+        ClosureGrid.ItemsSource = ClosureInstitutionBox.SelectedItem is string institution
+            ? Database.GetInstitutionClosures(institution) : new List<InstitutionClosure>();
+        ClosureReasonBox.Clear();
+    }
+
+    private void ClosureGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ClosureGrid.SelectedItem is InstitutionClosure closure)
+        {
+            ClosureDateBox.SelectedDate = closure.Date;
+            ClosureReasonBox.Text = closure.Reason;
+        }
+    }
+
+    private void SaveClosure_Click(object sender, RoutedEventArgs e)
+    {
+        if (ClosureInstitutionBox.SelectedItem is not string institution || ClosureDateBox.SelectedDate is not DateTime date)
+        { MessageBox.Show("기관과 휴강일을 선택해 주세요. 기관이 없다면 과정 관리에서 먼저 등록해 주세요."); return; }
+        try
+        {
+            Database.SaveInstitutionClosure(institution, date, ClosureReasonBox.Text);
+            SchedulePreview.Clear();
+            ReloadClosures();
+            MessageBox.Show($"{institution}의 {date:yyyy-MM-dd} 휴강일을 저장했습니다. 시간표를 다시 검사해 주세요.");
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "휴강일 저장 오류"); }
+    }
+
+    private void DeleteClosure_Click(object sender, RoutedEventArgs e)
+    {
+        if (ClosureGrid.SelectedItem is not InstitutionClosure closure) { MessageBox.Show("삭제할 휴강일을 선택해 주세요."); return; }
+        if (MessageBox.Show($"{closure.Institution}의 {closure.Date:yyyy-MM-dd} 휴강일을 삭제하시겠습니까?", "휴강일 삭제", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        try
+        {
+            Database.DeleteInstitutionClosure(closure.Institution, closure.Date);
+            SchedulePreview.Clear();
+            ReloadClosureInstitutions();
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "휴강일 삭제 오류"); }
     }
 
     private static string DefaultTeacher(long courseId)=>Database.GetTeachers(courseId).FirstOrDefault(x=>x.IsDefault)?.TeacherName??Database.GetTeachers(courseId).FirstOrDefault()?.TeacherName??"";

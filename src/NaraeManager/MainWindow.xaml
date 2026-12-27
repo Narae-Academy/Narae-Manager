@@ -10,18 +10,18 @@
   <TabControl>
    <TabItem Header="① 과정 관리"><Grid Margin="8"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="420"/></Grid.ColumnDefinitions>
     <DataGrid x:Name="CourseGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="CourseGrid_SelectionChanged">
-     <DataGrid.Columns><DataGridTextColumn Header="연도" Binding="{Binding Year}" Width="65"/><DataGridTextColumn Header="과정명" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="회차" Binding="{Binding Round}" Width="60"/><DataGridTextColumn Header="시작일" Binding="{Binding StartDate,StringFormat=yyyy-MM-dd}" Width="100"/><DataGridTextColumn Header="종료일" Binding="{Binding EndDate,StringFormat=yyyy-MM-dd}" Width="100"/><DataGridTextColumn Header="시간" Binding="{Binding StartTime}" Width="70"/><DataGridTextColumn Header="~" Binding="{Binding EndTime}" Width="70"/></DataGrid.Columns>
+     <DataGrid.Columns><DataGridTextColumn Header="연도" Binding="{Binding Year}" Width="65"/><DataGridTextColumn Header="기관" Binding="{Binding Institution}" Width="150"/><DataGridTextColumn Header="과정명" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="회차" Binding="{Binding Round}" Width="60"/><DataGridTextColumn Header="시작일" Binding="{Binding StartDate,StringFormat=yyyy-MM-dd}" Width="100"/><DataGridTextColumn Header="종료일" Binding="{Binding EndDate,StringFormat=yyyy-MM-dd}" Width="100"/><DataGridTextColumn Header="시간" Binding="{Binding StartTime}" Width="70"/><DataGridTextColumn Header="~" Binding="{Binding EndTime}" Width="70"/></DataGrid.Columns>
     </DataGrid>
     <ScrollViewer Grid.Column="1"><StackPanel Margin="12">
      <TextBlock Text="과정 등록·수정" FontSize="18" FontWeight="Bold" Margin="4"/>
-     <TextBlock Text="연도"/><TextBox x:Name="YearBox" Text="2026"/>
+     <TextBlock Text="연도"/><TextBox x:Name="YearBox"/>
      <TextBlock Text="기관명"/><TextBox x:Name="InstitutionBox" Text="나래직업훈련아카데미"/>
      <TextBlock Text="훈련과정명"/><TextBox x:Name="CourseNameBox"/>
      <TextBlock Text="과정 ID"/><TextBox x:Name="CourseCodeBox"/>
      <TextBlock Text="회차"/><TextBox x:Name="RoundBox" Text="1"/>
      <TextBlock Text="시작일 (yyyy-MM-dd)"/><TextBox x:Name="StartDateBox"/>
      <TextBlock Text="종료일 (yyyy-MM-dd)"/><TextBox x:Name="EndDateBox"/>
-     <TextBlock Text="수업요일 (월=0 ... 금=4)"/><TextBox x:Name="WeekdaysBox" Text="0,1,2,3,4"/>
+     <TextBlock Text="수업요일 (월=0 ... 일=6)"/><TextBox x:Name="WeekdaysBox" Text="0,1,2,3,4"/>
      <UniformGrid Columns="2"><StackPanel><TextBlock Text="시작시간"/><TextBox x:Name="StartTimeBox" Text="1400"/></StackPanel><StackPanel><TextBlock Text="종료시간"/><TextBox x:Name="EndTimeBox" Text="1800"/></StackPanel></UniformGrid>
      <TextBlock Text="과정유형"/><ComboBox x:Name="CategoryBox" SelectedIndex="0"><ComboBoxItem Content="SNS"/><ComboBoxItem Content="ITQ"/><ComboBoxItem Content="컴활"/><ComboBoxItem Content="CAD"/><ComboBoxItem Content="디자인"/><ComboBoxItem Content="영상"/></ComboBox>
      <WrapPanel><Button Content="신규" Click="NewCourse_Click"/><Button Content="저장" Click="SaveCourse_Click"/><Button Content="삭제" Click="DeleteCourse_Click"/></WrapPanel>
@@ -35,8 +35,31 @@
      <TabItem Header="교과목 코드"><DockPanel Margin="8"><WrapPanel DockPanel.Dock="Top"><TextBox x:Name="SubjectOrderBox" Width="60" Text="1"/><TextBox x:Name="SubjectNameBox" Width="160"/><TextBox x:Name="SubjectCodeBox" Width="260"/><TextBox x:Name="SubjectHoursBox" Width="80" Text="0"/><ComboBox x:Name="SubjectTeacherBox" Width="260" DisplayMemberPath="TeacherCode"/><ComboBox x:Name="SubjectRoomBox" Width="260" DisplayMemberPath="RoomCode"/><Button Content="추가" Click="AddSubject_Click"/><Button Content="삭제" Click="DeleteSubject_Click"/></WrapPanel><DataGrid x:Name="SubjectGrid" AutoGenerateColumns="True" IsReadOnly="True"/></DockPanel></TabItem>
     </TabControl>
    </Grid></TabItem>
-   <TabItem Header="③ 시간표 생성"><StackPanel Margin="12"><ComboBox x:Name="ScheduleCourseBox" DisplayMemberPath="Display"/><WrapPanel><Button Content="검사" Click="ValidateSchedule_Click"/><Button Content="고용24 엑셀 생성" Click="ExportSchedule_Click"/></WrapPanel><TextBox x:Name="SchedulePreview" Height="560" FontFamily="Consolas" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" IsReadOnly="True"/></StackPanel></TabItem>
+   <TabItem Header="③ 시간표 생성"><StackPanel Margin="12"><ComboBox x:Name="ScheduleCourseBox" DisplayMemberPath="Display" SelectionChanged="ScheduleCourseBox_SelectionChanged"/><WrapPanel><Button Content="검사" Click="ValidateSchedule_Click"/><Button Content="고용24 엑셀 생성" Click="ExportSchedule_Click"/></WrapPanel><TextBox x:Name="SchedulePreview" Height="560" FontFamily="Consolas" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" IsReadOnly="True"/></StackPanel></TabItem>
    <TabItem Header="④ 훈련일지"><StackPanel Margin="12"><ComboBox x:Name="DiaryCourseBox" DisplayMemberPath="Display"/><WrapPanel><Button Content="훈련일지 Excel 생성" Click="ExportDiaryExcel_Click"/><Button Content="훈련일지 PDF 생성" Click="ExportDiaryPdf_Click"/></WrapPanel><TextBlock Text="기본 강사의 이름을 사용하며, ITQ는 파워포인트 → 한글 → 엑셀 순서로 작성합니다." Margin="8"/></StackPanel></TabItem>
+   <TabItem Header="⑤ 기관별 휴강일">
+    <DockPanel Margin="16">
+     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <TextBlock Text="기관별 휴강일 설정" FontSize="20" FontWeight="Bold" Margin="0,0,0,8"/>
+      <TextBlock Text="등록한 휴강일은 해당 기관의 모든 과정에 적용됩니다. 공휴일과 중복 등록해도 한 번만 제외됩니다." TextWrapping="Wrap" Margin="0,0,0,12"/>
+      <WrapPanel VerticalAlignment="Center">
+       <StackPanel Margin="0,0,12,0"><TextBlock Text="기관 (등록된 과정의 기관명)"/><ComboBox x:Name="ClosureInstitutionBox" Width="260" SelectionChanged="ClosureInstitutionBox_SelectionChanged"/></StackPanel>
+       <StackPanel Margin="0,0,12,0"><TextBlock Text="휴강일"/><DatePicker x:Name="ClosureDateBox" Width="150"/></StackPanel>
+       <StackPanel Margin="0,0,12,0"><TextBlock Text="사유 (선택)"/><TextBox x:Name="ClosureReasonBox" Width="260"/></StackPanel>
+       <Button Content="등록 / 수정" Click="SaveClosure_Click" VerticalAlignment="Bottom" Margin="0,0,8,0"/>
+       <Button Content="선택 휴강일 삭제" Click="DeleteClosure_Click" VerticalAlignment="Bottom"/>
+      </WrapPanel>
+      <TextBlock Text="등록·삭제 후에는 시간표 검사 및 출력을 다시 실행해 주세요. 미등록 연도의 공식 공휴일은 최신 프로그램 업데이트가 필요합니다." Foreground="#555" TextWrapping="Wrap" Margin="0,12,0,0"/>
+     </StackPanel>
+     <DataGrid x:Name="ClosureGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="ClosureGrid_SelectionChanged">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="기관" Binding="{Binding Institution}" Width="240"/>
+       <DataGridTextColumn Header="휴강일" Binding="{Binding Date,StringFormat=yyyy-MM-dd}" Width="150"/>
+       <DataGridTextColumn Header="사유" Binding="{Binding Reason}" Width="*"/>
+      </DataGrid.Columns>
+     </DataGrid>
+    </DockPanel>
+   </TabItem>
   </TabControl>
  </DockPanel>
 </Window>

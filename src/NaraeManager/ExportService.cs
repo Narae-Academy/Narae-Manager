@@ -7,20 +7,8 @@ namespace NaraeManager;
 
 public static class ExportService
 {
-    private static readonly Dictionary<int, HashSet<DateTime>> Holidays = new()
-    {
-        [2025] = new(new[]{"2025-01-01","2025-01-27","2025-01-28","2025-01-29","2025-01-30","2025-03-03","2025-05-05","2025-05-06","2025-06-06","2025-08-15","2025-10-03","2025-10-06","2025-10-07","2025-10-08","2025-10-09","2025-12-25"}.Select(DateTime.Parse)),
-        [2026] = new(new[]{"2026-01-01","2026-02-16","2026-02-17","2026-02-18","2026-03-02","2026-05-05","2026-05-25","2026-06-03","2026-08-17","2026-09-24","2026-09-25","2026-10-05","2026-10-09","2026-12-25"}.Select(DateTime.Parse))
-    };
-
-    public static List<DateTime> TrainingDates(Course c)
-    {
-        var allowed = c.Weekdays.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet();
-        var list = new List<DateTime>();
-        for (var d = c.StartDate.Date; d <= c.EndDate.Date; d = d.AddDays(1))
-            if (allowed.Contains(((int)d.DayOfWeek + 6) % 7) && (!Holidays.TryGetValue(d.Year, out var h) || !h.Contains(d))) list.Add(d);
-        return list;
-    }
+    public static List<DateTime> TrainingDates(Course c) =>
+        TrainingCalendar.TrainingDates(c, Database.GetInstitutionClosures(c.Institution).Select(x => x.Date));
 
     public static List<ScheduleRow> BuildSchedule(Course c, IReadOnlyList<CourseSubjectCode> subjects)
     {
@@ -78,7 +66,7 @@ public static class ExportService
     public static void ExportDiaryPdf(string path, Course c, string teacher)
     {
         var dates=TrainingDates(c);var contents=Contents(c.Category,dates.Count);string[] day={"일","월","화","수","목","금","토"};
-        Document.Create(doc=>doc.Page(page=>{page.Size(PageSizes.A4);page.Margin(25);page.DefaultTextStyle(x=>x.FontSize(9));page.Header().AlignCenter().Text("훈 련 일 지").Bold().FontSize(18);page.Content().Column(col=>{
+        Document.Create(doc=>doc.Page(page=>{page.Size(PageSizes.A4);page.Margin(25);page.DefaultTextStyle(x=>x.FontFamily("Malgun Gothic", "Noto Sans CJK KR", "Lato").FontSize(9));page.Header().AlignCenter().Text("훈 련 일 지").Bold().FontSize(18);page.Content().Column(col=>{
             col.Item().PaddingVertical(8).Text($"과정명: {c.Name}\n훈련기간: {c.StartDate:yyyy-MM-dd} ~ {c.EndDate:yyyy-MM-dd}    회차: {c.Round}회차    훈련교사: {teacher}");
             col.Item().Table(t=>{t.ColumnsDefinition(x=>{x.ConstantColumn(65);x.ConstantColumn(35);x.RelativeColumn(4);x.ConstantColumn(65);x.ConstantColumn(55);x.ConstantColumn(55);x.ConstantColumn(45);});
                 foreach(var h in new[]{"일자","요일","훈련내용","훈련방법","훈련교사","서명","비고"})t.Cell().Background("#1F4E78").Padding(4).Text(h).FontColor(Colors.White).Bold();

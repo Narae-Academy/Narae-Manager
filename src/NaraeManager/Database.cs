@@ -1,16 +1,17 @@
 using Microsoft.Data.Sqlite;
+using System.Globalization;
 
 namespace NaraeManager;
 
 public static class Database
 {
     private static readonly string Folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NaraeManager");
-    private static readonly string DbPath = System.IO.Path.Combine(Folder, "narae-manager.db");
-    private static string ConnectionString => $"Data Source={DbPath};Foreign Keys=True";
+    private static string DbPath = System.IO.Path.Combine(Folder, "narae-manager.db");
+    private static string ConnectionString => new SqliteConnectionStringBuilder { DataSource = DbPath, ForeignKeys = true }.ToString();
 
     public static void Initialize()
     {
-        System.IO.Directory.CreateDirectory(Folder);
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(DbPath)!);
         using var c = new SqliteConnection(ConnectionString);
         c.Open();
         var sql = @"
@@ -35,8 +36,60 @@ CREATE TABLE IF NOT EXISTS subject_codes(
  teacher_code_id INTEGER NOT NULL, room_code_id INTEGER NOT NULL,
  FOREIGN KEY(course_id) REFERENCES courses(id) ON DELETE CASCADE,
  FOREIGN KEY(teacher_code_id) REFERENCES teacher_codes(id),
- FOREIGN KEY(room_code_id) REFERENCES room_codes(id));";
+ FOREIGN KEY(room_code_id) REFERENCES room_codes(id));
+CREATE TABLE IF NOT EXISTS institution_closures(
+ institution TEXT NOT NULL, closure_date TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+ PRIMARY KEY(institution, closure_date));";
         using var cmd = c.CreateCommand(); cmd.CommandText = sql; cmd.ExecuteNonQuery();
+    }
+
+    // 테스트에서는 실제 사용자 DB가 아닌 별도 임시 DB를 사용한다.
+    internal static void InitializeForTesting(string path)
+    {
+        DbPath = System.IO.Path.GetFullPath(path);
+        Initialize();
+    }
+
+    public static List<string> GetClosureInstitutions()
+    {
+        var list = new List<string>();
+        using var c = Open(); using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT trim(institution) FROM courses WHERE trim(institution) <> '' UNION SELECT institution FROM institution_closures ORDER BY 1";
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(r.GetString(0));
+        return list;
+    }
+
+    public static List<InstitutionClosure> GetInstitutionClosures(string institution)
+    {
+        var list = new List<InstitutionClosure>();
+        using var c = Open(); using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT institution, closure_date, reason FROM institution_closures WHERE institution=$name ORDER BY closure_date";
+        cmd.Parameters.AddWithValue("$name", institution.Trim());
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(new(r.GetString(0), DateTime.ParseExact(r.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture), r.GetString(2)));
+        return list;
+    }
+
+    public static void SaveInstitutionClosure(string institution, DateTime date, string reason)
+    {
+        if (string.IsNullOrWhiteSpace(institution)) throw new ArgumentException("기관명을 선택해 주세요.");
+        using var c = Open(); using var cmd = c.CreateCommand();
+        cmd.CommandText = @"INSERT INTO institution_closures(institution, closure_date, reason) VALUES($name,$date,$reason)
+ON CONFLICT(institution, closure_date) DO UPDATE SET reason=excluded.reason";
+        cmd.Parameters.AddWithValue("$name", institution.Trim());
+        cmd.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("$reason", reason.Trim());
+        cmd.ExecuteNonQuery();
+    }
+
+    public static void DeleteInstitutionClosure(string institution, DateTime date)
+    {
+        using var c = Open(); using var cmd = c.CreateCommand();
+        cmd.CommandText = "DELETE FROM institution_closures WHERE institution=$name AND closure_date=$date";
+        cmd.Parameters.AddWithValue("$name", institution.Trim());
+        cmd.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        cmd.ExecuteNonQuery();
     }
 
     public static List<Course> GetCourses()

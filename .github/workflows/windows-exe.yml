@@ -26,6 +26,9 @@ jobs:
       - name: Build
         run: dotnet build src/NaraeManager/NaraeManager.csproj --configuration Release --no-restore
 
+      - name: Run calendar, SQLite and export regression checks
+        run: dotnet run --project tests/NaraeManager.CalendarChecks/NaraeManager.CalendarChecks.csproj --configuration Release -- TestResults
+
       - name: Publish Windows EXE
         run: dotnet publish src/NaraeManager/NaraeManager.csproj --configuration Release --runtime win-x64 --self-contained true --output publish/NaraeManager
 
@@ -34,3 +37,9 @@ jobs:
         with:
           name: NaraeManager-win-x64
           path: "publish/NaraeManager/**"
+
+      - name: Upload verified sample exports
+        uses: actions/upload-artifact@v4
+        with:
+          name: NaraeManager-export-checks
+          path: TestResults/**
