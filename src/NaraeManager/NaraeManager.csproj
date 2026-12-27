@@ -8,6 +8,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>NaraeManager</AssemblyName>
     <RootNamespace>NaraeManager</RootNamespace>
+    <Version>2027.1.0</Version>
+    <NaraeBuildCommit Condition="'$(NaraeBuildCommit)' == ''">local</NaraeBuildCommit>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
@@ -15,6 +17,7 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="NaraeBuildCommit" Value="$(NaraeBuildCommit)" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.7" />
     <PackageReference Include="ClosedXML" Version="0.102.2" />
     <PackageReference Include="QuestPDF" Version="2024.7.1" />

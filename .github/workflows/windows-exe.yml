@@ -30,7 +30,7 @@ jobs:
         run: dotnet run --project tests/NaraeManager.CalendarChecks/NaraeManager.CalendarChecks.csproj --configuration Release -- TestResults
 
       - name: Publish Windows EXE
-        run: dotnet publish src/NaraeManager/NaraeManager.csproj --configuration Release --runtime win-x64 --self-contained true --output publish/NaraeManager
+        run: dotnet publish src/NaraeManager/NaraeManager.csproj --configuration Release --runtime win-x64 --self-contained true --output publish/NaraeManager -p:NaraeBuildCommit=${{ github.sha }}
 
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4

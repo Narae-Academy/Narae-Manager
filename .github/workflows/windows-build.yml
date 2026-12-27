@@ -21,7 +21,7 @@ jobs:
       - name: Verify calendar and exports
         run: dotnet run --project tests/NaraeManager.CalendarChecks/NaraeManager.CalendarChecks.csproj -c Release
       - name: Publish single EXE
-        run: dotnet publish src/NaraeManager/NaraeManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+        run: dotnet publish src/NaraeManager/NaraeManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish -p:NaraeBuildCommit=${{ github.sha }}
       - name: Upload Narae Manager
         uses: actions/upload-artifact@v4
         with:

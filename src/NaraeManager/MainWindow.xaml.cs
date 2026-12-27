@@ -1,4 +1,10 @@
 using Microsoft.Win32;
+using System.Diagnostics;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using System.Windows.Threading;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -8,6 +14,12 @@ public partial class MainWindow : Window
 {
     private long _selectedCourseId;
     private List<Course> _courses = [];
+    private static readonly HttpClient UpdateClient = new(new HttpClientHandler { AllowAutoRedirect = false })
+    { MaxResponseContentBufferSize = 8 * 1024 * 1024 };
+    private readonly CancellationTokenSource _windowClosing = new();
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+    private bool _checkingUpdate;
+    private string? _downloadPage;
 
     public MainWindow()
     {
@@ -17,6 +29,62 @@ public partial class MainWindow : Window
         ClosureDateBox.SelectedDate = DateTime.Today;
         StartDateBox.Text = DateTime.Today.ToString("yyyy-MM-dd");
         EndDateBox.Text = DateTime.Today.ToString("yyyy-MM-dd");
+        BuildVersionText.Text = $"버전 {BuildIdentity.Version}  ·  현재 빌드: {BuildIdentity.Display}";
+        Loaded += MainWindow_Loaded;
+        _updateTimer.Tick += async (_, _) => await CheckUpdateAsync();
+        Closed += (_, _) => { _updateTimer.Stop(); _windowClosing.Cancel(); _windowClosing.Dispose(); };
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= MainWindow_Loaded;
+        _updateTimer.Start();
+        await CheckUpdateAsync();
+    }
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await CheckUpdateAsync();
+
+    private async Task CheckUpdateAsync()
+    {
+        if (_checkingUpdate || _windowClosing.IsCancellationRequested) return;
+        _checkingUpdate = true;
+        CheckUpdateButton.IsEnabled = false;
+        DownloadUpdateButton.Visibility = Visibility.Collapsed;
+        _downloadPage = null;
+        UpdateStatusText.Foreground = Brushes.DimGray;
+        UpdateStatusText.Text = "정식 배포 확인 중…";
+        try
+        {
+            var result = await new UpdateService(UpdateClient).CheckAsync(BuildIdentity.Commit, _windowClosing.Token);
+            if (_windowClosing.IsCancellationRequested) return;
+            _downloadPage = result.DownloadPage;
+            UpdateStatusText.Text = result.Status switch
+            {
+                UpdateStatus.Available => $"새 버전 출시 · 빌드 #{result.RunNumber}",
+                UpdateStatus.UpToDate => "최신 검증 빌드를 사용 중입니다.",
+                UpdateStatus.NoPublishedBuild => "확인 가능한 정식 빌드가 없습니다.",
+                UpdateStatus.NotDownloadable => "검증 빌드의 다운로드 파일이 없습니다.",
+                UpdateStatus.CurrentBuildNewer => "현재 빌드가 최신 성공 배포보다 새롭습니다.",
+                UpdateStatus.UnknownCurrentBuild => "로컬 빌드 · 정식 배포를 확인하세요.",
+                UpdateStatus.UnrelatedBuild => "현재 빌드와 정식 배포의 이력을 비교할 수 없습니다.",
+                _ => "업데이트 확인 불가 · 인터넷 연결 후 다시 시도해 주세요."
+            };
+            UpdateStatusText.Foreground = result.Status == UpdateStatus.Available ? Brushes.DarkGreen : Brushes.DimGray;
+            DownloadUpdateButton.Content = result.Status == UpdateStatus.Available ? "새 버전 받기" : "정식 빌드 보기";
+            DownloadUpdateButton.Visibility = _downloadPage is null ? Visibility.Collapsed : Visibility.Visible;
+        }
+        finally
+        {
+            _checkingUpdate = false;
+            if (!_windowClosing.IsCancellationRequested) CheckUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private void DownloadUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_downloadPage is null) return;
+        try { Process.Start(new ProcessStartInfo(_downloadPage) { UseShellExecute = true }); }
+        catch (Exception) { MessageBox.Show(this, "브라우저를 열 수 없습니다. GitHub 정식 배포 페이지에서 파일을 내려받아 주세요.", "업데이트 안내"); }
     }
 
     private void ReloadCourses()

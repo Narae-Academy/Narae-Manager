@@ -3,10 +3,23 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Narae Manager" Height="820" Width="1380" WindowStartupLocation="CenterScreen">
  <DockPanel Margin="12">
-  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-   <TextBlock Text="Narae Manager" FontSize="28" FontWeight="Bold"/>
-   <TextBlock Text="연도·훈련과정·회차별 코드 관리 / 시간표·훈련일지 자동생성" Foreground="#555"/>
-  </StackPanel>
+  <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <StackPanel>
+    <TextBlock Text="Narae Manager" FontSize="28" FontWeight="Bold"/>
+    <TextBlock Text="연도·훈련과정·회차별 코드 관리 / 시간표·훈련일지 자동생성" Foreground="#555"/>
+   </StackPanel>
+   <Border Grid.Column="1" Background="#F4F6FA" BorderBrush="#DCE2EB" BorderThickness="1" CornerRadius="8" Padding="12,7">
+    <StackPanel>
+     <TextBlock x:Name="BuildVersionText" FontSize="11" Foreground="#586579"/>
+     <WrapPanel VerticalAlignment="Center">
+      <TextBlock x:Name="UpdateStatusText" Text="새 버전 확인 대기 중" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" MaxWidth="330" Margin="0,0,8,0"/>
+      <Button x:Name="CheckUpdateButton" Content="업데이트 확인" Click="CheckUpdate_Click"/>
+      <Button x:Name="DownloadUpdateButton" Content="새 버전 받기" Click="DownloadUpdate_Click" Visibility="Collapsed" Background="#2255A4" Foreground="White"/>
+     </WrapPanel>
+    </StackPanel>
+   </Border>
+  </Grid>
   <TabControl>
    <TabItem Header="① 과정 관리"><Grid Margin="8"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="420"/></Grid.ColumnDefinitions>
     <DataGrid x:Name="CourseGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="CourseGrid_SelectionChanged">

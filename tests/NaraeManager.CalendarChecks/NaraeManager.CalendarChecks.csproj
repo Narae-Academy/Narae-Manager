@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Update="legacy-schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../src/NaraeManager/UpdateService.cs" Link="UpdateService.cs" />
     <Compile Include="../../src/NaraeManager/Models.cs" Link="Models.cs" />
     <Compile Include="../../src/NaraeManager/TrainingCalendar.cs" Link="TrainingCalendar.cs" />
     <Compile Include="../../src/NaraeManager/Database.cs" Link="Database.cs" />

@@ -135,6 +135,7 @@ try
         Require(Database.GetInstitutionClosures("기관 A").Count == 0, "deletion failed");
         Require(Database.GetCourse(101)!.CourseCode == "0001", "legacy record changed");
     });
+    foreach (var test in UpdateChecks.All()) Check(test.Name, test.Run);
     Console.WriteLine($"SUCCESS: {passed} checks passed.");
 }
 finally { SqliteConnection.ClearAllPools(); Directory.Delete(root,true); }
